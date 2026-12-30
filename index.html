@@ -698,10 +698,11 @@ function*hornear(D,DP,c){
  const t=new THREE.DataTexture(o,nx,nz*ny*N*3,THREE.RGBAFormat,THREE.HalfFloatType);t.magFilter=t.minFilter=THREE.LinearFilter;t.needsUpdate=true;
  return{t,A:new THREE.Vector4(W,F,Hp,N),B:new THREE.Vector4(nx,nz,ny,H),O:c.O}}
 // sombra suave en rincones y contactos, a partir de la profundidad
+for(const k of['directional','spot','point']){const c=THREE.ShaderChunk;c.shadowmap_pars_fragment=c.shadowmap_pars_fragment.replace('uniform sampler2D '+k+'ShadowMap','uniform highp sampler2D '+k+'ShadowMap')}
 function rincones(R){
  const tr=(m)=>{const s=new THREE.Scene(),q=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);q.frustumCulled=false;s.add(q);return s},cam0=new THREE.OrthographicCamera(-1,1,1,-1,0,1),V='varying vec2 u;void main(){u=uv;gl_Position=vec4(position.xy,0.,1.);}';
  const dt=new THREE.DepthTexture(4,4,THREE.UnsignedIntType),P=new THREE.WebGLRenderTarget(4,4,{depthTexture:dt,minFilter:THREE.NearestFilter,magFilter:THREE.NearestFilter}),A=new THREE.WebGLRenderTarget(4,4,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter}),solo=new THREE.MeshBasicMaterial({colorWrite:false});
- const L='uniform sampler2D d;uniform vec4 c;varying vec2 u;float z(vec2 p){float w=texture2D(d,p).x*2.-1.;return 2.*c.x*c.y/(c.y+c.x-w*(c.y-c.x));}vec3 v(vec2 p){float w=z(p);return vec3((p*2.-1.)*c.zw*w,-w);}';
+ const L='uniform highp sampler2D d;uniform vec4 c;varying vec2 u;float z(vec2 p){float w=texture2D(d,p).x*2.-1.;return 2.*c.x*c.y/(c.y+c.x-w*(c.y-c.x));}vec3 v(vec2 p){float w=z(p);return vec3((p*2.-1.)*c.zw*w,-w);}';
  const ma=new THREE.ShaderMaterial({uniforms:{d:{value:dt},c:{value:new THREE.Vector4()},t:{value:new THREE.Vector2()}},vertexShader:V,fragmentShader:L+`uniform vec2 t;void main(){vec3 p=v(u);if(-p.z>60.){gl_FragColor=vec4(1.);return;}
   vec3 r=v(u+vec2(t.x,0.))-p,l=p-v(u-vec2(t.x,0.)),a=v(u+vec2(0.,t.y))-p,b=p-v(u-vec2(0.,t.y));vec3 n=normalize(cross(abs(r.z)<abs(l.z)?r:l,abs(a.z)<abs(b.z)?a:b));
   vec2 g=mod(floor(u/t),4.);float h=mod(g.x*5.+g.y*3.+floor(g.y*.5)*2.,16.)/16.,s=0.;
