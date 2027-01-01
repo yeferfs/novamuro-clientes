@@ -2587,7 +2587,7 @@ function escalera(nx,nz){if(D.forma!=='recta')return subirE(nx,nz);const{W,hz0,h
  if(tramo===null){if(!abierto()&&etapa()<12||nx<x0-.1||pos.x<x0-.1)return false;const d=DP[nivel];if(d.sube&&pos.z>=hz1&&nz<hz1)tramo=nivel;else if(d.hueco&&pos.z<=hz0&&nz>hz0)tramo=nivel-1;else return false}
  pos.x=cl(nx,x0,W-.24);pos.z=nz;if(nz>hz1){cambiaNivel(tramo);tramo=null}else if(nz<hz0){if(tramo+1<pisos.length){cambiaNivel(tramo+1);tramo=null}else pos.z=hz0}return true}
 const teclas={},MAPA={w:'av',s:'at',a:'iz',d:'de',ArrowUp:'av',ArrowDown:'at',ArrowLeft:'gi',ArrowRight:'gd'};
-let ojo=1.6,antes=0,antesR=0,dibujo=false,corre4=false,mal4=false,verN=-1;const pide4=()=>{if(!corre4&&!mal4&&vis&&vis.v){corre4=true;requestAnimationFrame(cuadro)}};let vis={v:false};vis=visible(cv,()=>pide4());
+let nit=0,nitT=0,ojo=1.6,antes=0,antesR=0,dibujo=false,corre4=false,mal4=false,verN=-1;const pide4=()=>{if(!corre4&&!mal4&&vis&&vis.v){corre4=true;requestAnimationFrame(cuadro)}};let vis={v:false};vis=visible(cv,()=>pide4());
 addEventListener('keydown',e=>{const k=MAPA[e.key];if(k&&vis.v&&!/INPUT|SELECT/.test(e.target.tagName)){teclas[k]=1;e.preventDefault()}});
 addEventListener('keyup',e=>{const k=MAPA[e.key];if(k)teclas[k]=0});addEventListener('blur',()=>{for(const k in teclas)teclas[k]=0});
 for(const b of $('mandos').children){const k=b.dataset.k;b.style.touchAction='none';b.style.userSelect='none';b.onpointerdown=()=>teclas[k]=1;b.onpointerup=b.onpointerleave=b.onpointercancel=()=>teclas[k]=0}
@@ -2605,7 +2605,7 @@ function cuadro(t){
  requestAnimationFrame(cuadro);const dt=Math.min(.05,(t-antes)/1000),ms=t-antesR;antesR=t;antes=t;
  // espera a que termines de cambiar cosas antes de rehacer la casa
  if(sucia){if(S&&pos&&(arr||performance.now()-sucia<(calidad>0?160:450)))return;construir3();dibujo=false}
- avanzarLuz();if(dibujo&&ms<250)lento=lento*.95+ms*.05;dibujo=true;if(lento>48&&calidad>-1){calidad--;lento=20;R.setPixelRatio(razon(calidad))}if(LISTO.p){t0=performance.now();return}
+ avanzarLuz();if(dibujo&&ms<250&&!obraLuz.some(Boolean)&&!nvMq.act)lento=lento*.95+ms*.05;dibujo=true;if(lento>48&&calidad>-1){calidad--;lento=20;R.setPixelRatio(razon(calidad))}if(LISTO.p){t0=performance.now();return}
  ajustar(R,cv,cam);
  yaw+=((teclas.gd||0)-(teclas.gi||0))*dt*1.8;
  const f=(teclas.av||0)-(teclas.at||0),l=(teclas.de||0)-(teclas.iz||0),v=1.8*dt;
@@ -2617,7 +2617,7 @@ function cuadro(t){
  if(arriba){cam.fov=45;cam.updateProjectionMatrix();const d=Math.max(D.F,D.W/cam.aspect)*1.3+2;const y0=nP*D.Hp;const o=desf(nP);cam.position.set(o.x+D.W/2,y0+d,o.z+D.F/2+d*.35);cam.lookAt(o.x+D.W/2,y0,o.z+D.F/2)}
  else{cam.fov=68;cam.updateProjectionMatrix();{const o=desf(nivel);cam.position.set(pos.x+o.x,ojo,pos.z+o.z)}cam.rotation.set(pitch,-yaw,0,'YXZ')}
  // si nada cambió, no se vuelve a dibujar: ahorra batería.
- const enPaso=modo==='paso'&&performance.now()-t0<3600,vk=[cam.position.x,cam.position.y,cam.position.z,cam.rotation.x,cam.rotation.y,cam.rotation.z].map(v=>v.toFixed(4)).join()+[modo,circSel,paso,arriba,nivel,tramo,$('cmp4').value,cv.width,cv.height,JSON.stringify(rayos),LISTO.n,verS,luzE.map(x=>x.t.id)].join();quieto=vk===ultimaVista&&!enPaso;if(quieto){dibujo=false;if(autoplay&&performance.now()-t0>5000){if(paso<FIN)irPaso(1);else pausa()}return}ultimaVista=vk;
+ const enPaso=modo==='paso'&&performance.now()-t0<3600,llave=()=>[cam.position.x,cam.position.y,cam.position.z,cam.rotation.x,cam.rotation.y,cam.rotation.z].map(v=>v.toFixed(4)).join()+[modo,circSel,paso,arriba,nivel,tramo,$('cmp4').value,cv.width,cv.height,JSON.stringify(rayos),LISTO.n,verS,luzE.map(x=>x.t.id)].join(),vk=llave();quieto=vk===ultimaVista&&!enPaso;if(quieto&&!nit&&t-nitT>180&&!obraLuz[cualLuz(etapa())]){nit=1;quieto=false;R.setPixelRatio(Math.min(2,Math.max(1.5,devicePixelRatio)));ajustar(R,cv,cam);dibujo=false}else if(!quieto){nitT=t;if(nit){nit=0;R.setPixelRatio(razon(calidad));ajustar(R,cv,cam);dibujo=false}}if(quieto){dibujo=false;if(autoplay&&performance.now()-t0>5000){if(paso<FIN)irPaso(1);else pausa()}return}ultimaVista=llave();if(cv.style.opacity)cv.style.opacity='';
  if(modo==='cmp'){
   const w=cv.clientWidth,h=cv.clientHeight,c=w*(+$('cmp4').value)/100;$('raya').style.left=c-1.5+'px';
   R.setScissorTest(true);aplicar(0);R.setScissor(0,0,c,h);retrato(0,0);aplicar(FIN);R.setScissor(c,0,w-c,h);retrato(1,FIN);R.setScissorTest(false)}
@@ -2916,7 +2916,7 @@ function nvMaqFoto(e){const g=[modo,paso,arriba,nP,S.background,cam.fov,cam.aspe
   R.setPixelRatio(1);R.setSize(aw,ah,false);const toma=f=>{S.background=new THREE.Color(f);clave=['',''];retrato(0,e,false);const l=document.createElement('canvas');l.width=aw;l.height=ah;const x=l.getContext('2d',{willReadFrequently:true});x.drawImage(cv,0,0);return x.getImageData(0,0,aw,ah)};
   const N=toma('#000'),B=toma('#fff'),a=N.data,b=B.data;let x0=aw,x1=0,y0=ah,y1=0;for(let i=0;i<a.length;i+=4){let al=255-Math.max(0,Math.min(255,((b[i]-a[i])+(b[i+1]-a[i+1])+(b[i+2]-a[i+2]))/3));if(al<10)al=0;if(al>246)al=255;if(al&&al<255)for(let j=0;j<3;j++)a[i+j]=Math.min(255,a[i+j]*255/al);a[i+3]=al;if(al>40){const p=i/4,x=p%aw,y=p/aw|0;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}}
   if(x1>x0){const l=document.createElement('canvas');l.width=x1-x0+1;l.height=y1-y0+1;l.getContext('2d').putImageData(N,-x0,-y0);ok=l.toDataURL('image/webp',.86);if(!/^data:image\/webp/.test(ok))ok=l.toDataURL('image/png')}
- }finally{[modo,paso,arriba,nP]=g;S.background=g[4];cam.fov=g[5];cam.aspect=g[6];cam.updateProjectionMatrix();R.setPixelRatio(g[7]);S.fog=g[8];for(const q of ocu)q.visible=true;clave=['',''];ultimaVista='';if(cv.clientWidth)R.setSize(cv.clientWidth,cv.clientHeight,false)}
+ }finally{[modo,paso,arriba,nP]=g;S.background=g[4];cam.fov=g[5];cam.aspect=g[6];cam.updateProjectionMatrix();R.setPixelRatio(g[7]);S.fog=g[8];for(const q of ocu)q.visible=true;clave=['',''];ultimaVista='';nit=0;nitT=0;cv.style.opacity=0;if(cv.clientWidth)R.setSize(cv.clientWidth,cv.clientHeight,false)}
  return ok}
 function nvCasa(){nvIso();const rs=(D&&D.rs)||[],n=rs.filter(r=>/^Dormitorio/.test(r.n||'')).length;nvV.ini.querySelector('h1 span').textContent=`${coma(String(r2(pisos[0].W)))} × ${coma(String(r2(pisos[0].F)))} m, ${pisos.length===1?(n===1?'1 dormitorio':n+' dormitorios'):pisos.length+' pisos'}`;
  const T=nvTipo==='esc'?'casa':nvTipo,g=nvGuia(T),i=nvI(T,g),p=g.p[i],q=$('nvtoca'),b=nvEl('button',{onclick:()=>nvIr('paso',T)}),v=g.vi[p.et]||'s1',en={casa:'Toda la casa',cielo:'Cielo falso',piso:'Piso',cer:'Cerámica en muro',puerta:'Puerta',vent:'Ventana'}[T]||'Un muro';b.append(nvEl('img',{src:`nova/${v}.jpg`,alt:'',onerror(){this.remove()}}),nvEl('span',{},`${i?'Sigue donde quedaste':'Te toca ahora'}: ${en.toLowerCase()}`,nvEl('b',{textContent:p.t})));q.replaceChildren(b);
@@ -3504,6 +3504,8 @@ function nvCliente(){
   $('cvpi').hidden=pisos.length<2;$('cvpi').replaceChildren(...(pisos.length<2?[]:pisos.map((_,i)=>{const b=nvEl('button',{textContent:'Piso '+(i+1),onclick:()=>{irAPiso(i);cliVista();plano()}});b.dataset.p=i;return b})));
   plano();const n=waNum(d.f);pie.replaceChildren(nvEl('h2',{textContent:'¿Quieres cambiar algo?'}),nvEl('p',{textContent:d.e||d.f?`Escribe a ${d.e||'quien preparó tu proyecto'}${d.f?': '+d.f:''}.`:'Escribe a quien te envió este enlace.'}),...(n?[nvEl('a',{className:'cvwa nvpri',textContent:'Escribir por WhatsApp',href:'https://wa.me/'+n,target:'_blank',rel:'noopener'})]:[]),nvEl('p',{className:'cvn',textContent:'Imagen de referencia: los colores, los muebles y las medidas finales pueden variar y se confirman en obra.'}));
   ver('cmp');cliVista();return true};
+ // mientras carga, la casa se ve en un fondo claro y no en un cuadro negro
+ $('vista').style.cssText='background:#dfe5e8;border-radius:22px';$('c4').style.opacity=0;$('raya').style.left='50%';
  $('cvcodb').onclick=()=>{if(!abre($('cvcod-o').value))$('cvcodm').textContent='Ese enlace no está completo.';else scrollTo(0,0)};
  addEventListener('hashchange',()=>abre(location.hash));let rz=0;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{if(!pl.hidden)plano()},300)});abre(location.hash);window.__cli=1}
 
